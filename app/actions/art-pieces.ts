@@ -350,6 +350,37 @@ export async function generateArtPieceDocument(artPieceId: string): Promise<stri
  * @param artPieceId - The ID of the art piece
  * @returns A base64-encoded data URL of the QR code image
  */
+export async function getArtPieceById(artPieceId: string): Promise<ArtPiece> {
+  try {
+    const artPiece = await prisma.art_piece.findUnique({
+      where: {
+        id: artPieceId,
+      },
+    })
+
+    if (!artPiece) {
+      throw new Error('Art piece not found')
+    }
+
+    // Serialize for client-safe return
+    return {
+      id: artPiece.id,
+      created_at: artPiece.created_at.toISOString(),
+      name: artPiece.name,
+      description: artPiece.description,
+      price: artPiece.price ? parseFloat(artPiece.price.toString()) : null,
+      qr_code: artPiece.qr_code || null,
+      artist_id: artPiece.artist_id,
+      image: artPiece.image || undefined,
+      year: artPiece.year ? Number(artPiece.year) : undefined,
+      type: artPiece.type || ''
+    }
+  } catch (error) {
+    console.error('Error fetching art piece:', error)
+    throw error instanceof Error ? error : new Error('Failed to fetch art piece')
+  }
+}
+
 export async function generateQRCode(artPieceId: string): Promise<string> {
   try {
     const checkoutUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/checkout?artPieceId=${artPieceId}`
